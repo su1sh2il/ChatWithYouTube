@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Chat with YouTube AI",
+  "version": "1.0",
+  "description": "Chat with any YouTube video in multiple languages.",
+  "permissions": ["sidePanel", "tabs", "activeTab"],
+  "host_permissions": ["http://127.0.0.1:8000/*"],
+  "action": {
+    "default_title": "Open YouTube Chat"
+  },
+  "background": {
+    "service_worker": "service-worker.js"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  }
+}

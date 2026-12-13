@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    body { font-family: system-ui, sans-serif; padding: 12px; margin: 0; display: flex; flex-direction: column; height: 96vh; }
+    select, button, input { width: 100%; padding: 8px; margin-bottom: 8px; box-sizing: border-box; }
+    button { background: #ff0000; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    #chat { flex: 1; overflow-y: auto; border: 1px solid #ddd; border-radius: 6px; padding: 8px; margin-bottom: 8px; font-size: 14px; }
+    .msg { margin-bottom: 10px; line-height: 1.4; }
+    .user { font-weight: bold; color: #1a73e8; }
+    .bot { color: #222; white-space: pre-wrap; }
+    #status { font-size: 12px; color: #555; margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+  <h3>🎥 Chat with YouTube</h3>
+  <div id="status">Open a YouTube video tab and click Index Current Video.</div>
+
+  <select id="respLang">
+    <option value="Auto (Match Question)">Answer: Auto (Match Question)</option>
+    <option value="English">Answer: English</option>
+    <option value="Hindi">Answer: Hindi</option>
+    <option value="Bengali">Answer: Bengali</option>
+    <option value="Spanish">Answer: Spanish</option>
+  </select>
+
+  <button id="indexBtn">Index Current Video</button>
+  <div id="chat"></div>
+
+  <input id="questionInput" type="text" placeholder="Ask about this video..." />
+  <button id="sendBtn" style="background:#1a73e8;">Send</button>
+
+  <script src="sidepanel.js"></script>
+</body>
+</html>
