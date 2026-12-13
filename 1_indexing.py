@@ -1,8 +1,15 @@
 import re
+from functools import lru_cache
 from youtube_transcript_api import YouTubeTranscriptApi, TranscriptsDisabled, NoTranscriptFound
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_community.vectorstores import FAISS
+
+
+@lru_cache(maxsize=1)
+def get_embeddings() -> HuggingFaceEmbeddings:
+    """Loads and caches the embedding model once in memory for fast indexing."""
+    return HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
 
 
 def extract_video_id(url_or_id: str) -> str:
@@ -13,50 +20,29 @@ def extract_video_id(url_or_id: str) -> str:
     return url_or_id.strip()
 
 
-def get_available_transcripts(video_input: str) -> dict[str, str]:
-    """Returns a mapping of display label -> language_code for all captions on the video."""
-    video_id = extract_video_id(video_input)
-    ytt_api = YouTubeTranscriptApi()
-    try:
-        transcript_list = ytt_api.list(video_id)
-        options = {}
-        for t in transcript_list:
-            tag = " [Auto]" if t.is_generated else ""
-            label = f"{t.language}{tag} ({t.language_code})"
-            options[label] = t.language_code
-        if not options:
-            raise ValueError("No captions are available for this video.")
-        return options
-    except (TranscriptsDisabled, NoTranscriptFound):
-        raise ValueError("Captions are disabled or unavailable for this video.")
+def build_index_from_text(transcript: str) -> FAISS:
+    """Splits a raw or pasted transcript into chunks and builds a FAISS vector store."""
+    cleaned = transcript.strip()
+    if not cleaned:
+        raise ValueError("Transcript text cannot be empty.")
+
+    splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
+    chunks = splitter.create_documents([cleaned])
+
+    embeddings = get_embeddings()
+    return FAISS.from_documents(chunks, embeddings)
 
 
-def build_index(video_input: str, language_code: str | None = None) -> tuple[FAISS, str]:
-    """Fetches transcript, builds a multilingual FAISS index, and returns (vector_store, full_transcript)."""
+def build_index(video_input: str) -> FAISS:
+    """Fetches transcript from YouTube, splits into chunks, and builds a FAISS vector store."""
     video_id = extract_video_id(video_input)
-    ytt_api = YouTubeTranscriptApi()
 
     try:
-        if language_code:
-            fetched = ytt_api.fetch(video_id, languages=[language_code])
-        else:
-            available = list(get_available_transcripts(video_id).values())
-            preferred = ["en"] + [code for code in available if code != "en"]
-            fetched = ytt_api.fetch(video_id, languages=preferred)
-
-        raw_chunks = fetched.to_raw_data()
-        transcript = " ".join(chunk["text"] for chunk in raw_chunks).strip()
+        ytt_api = YouTubeTranscriptApi()
+        fetched = ytt_api.fetch(video_id, languages=["en"])
+        transcript_list = fetched.to_raw_data()
+        transcript = " ".join(chunk["text"] for chunk in transcript_list)
     except (TranscriptsDisabled, NoTranscriptFound):
-        raise ValueError("No captions are available for this video in the selected language.")
+        raise ValueError("No English captions are available for this video.")
 
-    if not transcript:
-        raise ValueError("The fetched transcript is empty (e.g., music-only video).")
-
-    splitter = RecursiveCharacterTextSplitter(chunk_size=1500, chunk_overlap=150)
-    chunks = splitter.create_documents([transcript])
-
-    embeddings = HuggingFaceEmbeddings(
-        model_name="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
-    )
-    vector_store = FAISS.from_documents(chunks, embeddings)
-    return vector_store, transcript
+    return build_index_from_text(transcript)
