@@ -8,8 +8,8 @@ augmentation = importlib.import_module("3_augmentation")
 generation = importlib.import_module("4_generation")
 
 
-def _build_chain(vector_store, language: str = "English"):
-    retriever = retrieval.get_retriever(vector_store)
+def _build_chain(retriever_obj, language: str = "English"):
+    retriever = retrieval.get_retriever(retriever_obj)
     prompt = augmentation.get_prompt_template()
     llm = generation.get_llm()
     parser = StrOutputParser()
@@ -26,10 +26,10 @@ def _build_chain(vector_store, language: str = "English"):
 
 
 def create_rag_chain(video_input: str, language: str = "English"):
-    vector_store = indexing.build_index(video_input)
-    return _build_chain(vector_store, language=language)
+    retriever_obj = indexing.build_retriever(video_input)
+    return _build_chain(retriever_obj, language=language)
 
 
 def create_rag_chain_from_text(transcript: str, language: str = "English"):
-    vector_store = indexing.build_index_from_text(transcript)
-    return _build_chain(vector_store, language=language)
+    retriever_obj = indexing.build_retriever_from_text(transcript)
+    return _build_chain(retriever_obj, language=language)
