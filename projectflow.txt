@@ -1,0 +1,41 @@
+Project Folder Structure:
+ChatWithYouTube/
+├── .env                  # Stores your secret GROQ_API_KEY locally (never pushed to GitHub)
+├── .gitignore            # Blocks .env, virtual environments, and secrets from Git
+├── requirements.txt      # Lists all lightweight Python libraries needed
+├── 1_indexing.py         # Step 1: Extracts video ID, fetches transcript, splits text & builds TF-IDF index
+├── 2_retrieval.py        # Step 2: Configures the top-4 similarity retriever
+├── 3_augmentation.py     # Step 3: Formats context & enforces English/Hindi prompt rules
+├── 4_generation.py       # Step 4: Initializes the free Groq LLM (openai/gpt-oss-120b)
+├── 5_chain.py            # Step 5: Connects Steps 1–4 using LangChain LCEL
+└── 6_app.py              # Step 6: Streamlit web UI (language selector, video player & chat)
+
+
+Visual Data Flow (How the Application Works)
+User (Browser / Mobile)
+  │
+  ├─► 1. Selects Response Language: "English" or "Hindi"
+  └─► 2. Pastes YouTube Video URL or 11-char Video ID & clicks "Index Video"
+        │
+        ▼
+[1_indexing.py]     ──► Extracts 11-character Video ID via Regex
+                    ──► Fetches English or Hindi captions via YouTubeTranscriptApi
+                    ──► Splits transcript into 1,000-char chunks (200-char overlap)
+                    ──► Builds lightweight TF-IDF Retriever (<150 MB RAM, zero PyTorch crashes)
+        │
+        ▼
+[2_retrieval.py]    ──► Searches indexed chunks & selects the top 4 (`k=4`) most relevant passages
+        │
+        ▼
+[3_augmentation.py] ──► Combines the 4 chunks into {context}
+                    ──► Injects {context}, {question}, and {language} into PromptTemplate
+        │
+        ▼
+[4_generation.py]   ──► Sends formatted prompt to Groq LLM (`openai/gpt-oss-120b`, temp=0.2)
+        │
+        ▼
+[5_chain.py]        ──► Executes LangChain LCEL Pipeline:
+                        `parallel_chain | prompt | llm | StrOutputParser()`
+        │
+        ▼
+[6_app.py]          ──► Displays embedded YouTube player & renders answer in chat history
