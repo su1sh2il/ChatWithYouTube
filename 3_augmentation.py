@@ -2,21 +2,19 @@ from langchain_core.prompts import PromptTemplate
 
 
 def get_prompt_template() -> PromptTemplate:
-    """Returns a multilingual RAG prompt template with dynamic output language."""
+    """Returns the RAG prompt template with a safe default language_instruction."""
     return PromptTemplate(
         template="""
-      You are a helpful assistant analyzing a YouTube video transcript.
-      Answer ONLY using the provided transcript excerpts below.
-      If the user asks a broad question (like "what is talked about in this video" or "summarize"), synthesize the main topics covered in the provided excerpts.
-      Only say you don't know if the excerpts contain zero relevant information for a specific factual question.
-      Language instruction: {language_instruction}
+      You are a helpful assistant.
+      Answer ONLY from the provided transcript context.
+      {language_instruction}
+      If the context is insufficient, just say you don't know.
 
-      Transcript excerpts:
       {context}
-
       Question: {question}
     """,
-        input_variables=["context", "question", "language_instruction"],
+        input_variables=["context", "question"],
+        partial_variables={"language_instruction": "Answer in English."},
     )
 
 

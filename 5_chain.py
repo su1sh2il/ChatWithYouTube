@@ -1,4 +1,6 @@
+import base64
 import importlib
+from langchain_core.messages import HumanMessage
 from langchain_core.runnables import RunnableParallel, RunnablePassthrough, RunnableLambda
 from langchain_core.output_parsers import StrOutputParser
 
@@ -8,8 +10,8 @@ augmentation = importlib.import_module("3_augmentation")
 generation = importlib.import_module("4_generation")
 
 
-def _build_chain_from_vector_store(vector_store):
-    """Connects Retrieval -> Augmentation -> Generation for a given FAISS vector store."""
+def _build_bundle(vector_store):
+    """Returns both the standard text RAG chain and the retriever for multimodal queries."""
     retriever = retrieval.get_retriever(vector_store)
     prompt = augmentation.get_prompt_template()
     llm = generation.get_llm()
@@ -21,17 +23,49 @@ def _build_chain_from_vector_store(vector_store):
             "question": RunnablePassthrough(),
         }
     )
-
-    return parallel_chain | prompt | llm | parser
+    text_chain = parallel_chain | prompt | llm | parser
+    return {"chain": text_chain, "retriever": retriever}
 
 
 def create_rag_chain(video_input: str):
-    """Builds the RAG chain directly from a YouTube video URL or ID."""
     vector_store = indexing.build_index(video_input)
-    return _build_chain_from_vector_store(vector_store)
+    return _build_bundle(vector_store)
 
 
 def create_rag_chain_from_text(transcript: str):
-    """Builds the RAG chain from manually pasted transcript text."""
     vector_store = indexing.build_index_from_text(transcript)
-    return _build_chain_from_vector_store(vector_store)
+    return _build_bundle(vector_store)
+
+
+def ask_question(rag_bundle: dict, question: str, image_bytes: bytes | None = None, mime_type: str = "image/jpeg", language: str = "English") -> str:
+    """Answers text-only questions OR multimodal (image + transcript context) questions."""
+    if image_bytes is None:
+        return rag_bundle["chain"].invoke(question)
+
+    # Retrieve relevant transcript context for the question
+    docs = rag_bundle["retriever"].invoke(question)
+    context_text = augmentation.format_docs(docs)
+
+    b64_image = base64.b64encode(image_bytes).decode("utf-8")
+    vision_llm = generation.get_vision_llm()
+
+    message = HumanMessage(
+        content=[
+            {
+                "type": "text",
+                "text": (
+                    f"You are a helpful multimodal assistant. Respond in {language}.\n"
+                    "Use BOTH the provided YouTube video transcript context and the attached image/screenshot to answer the question accurately.\n\n"
+                    f"Transcript Context:\n{context_text}\n\n"
+                    f"Question: {question}"
+                ),
+            },
+            {
+                "type": "image_url",
+                "image_url": {"url": f"data:{mime_type};base64,{b64_image}"},
+            },
+        ]
+    )
+
+    response = vision_llm.invoke([message])
+    return response.content
