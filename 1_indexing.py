@@ -33,27 +33,37 @@ def build_index_from_text(transcript: str) -> FAISS:
 
 def build_index(video_input: str) -> FAISS:
     video_id = extract_video_id(video_input)
-    supadata_key = os.getenv("SUPADATA_API_KEY")
+    video_url = f"https://www.youtube.com/watch?v={video_id}"
 
-    # 1. Try Supadata API first (bypasses Streamlit Cloud IP block)
+    # 1. Try Supadata (100 free/mo)
+    supadata_key = os.getenv("SUPADATA_API_KEY")
     if supadata_key:
         resp = requests.get(
             "https://api.supadata.ai/v1/transcript",
-            params={"url": f"https://www.youtube.com/watch?v={video_id}", "text": "true"},
+            params={"url": video_url, "text": "true"},
             headers={"x-api-key": supadata_key},
             timeout=30,
         )
-        if resp.status_code == 200:
-            transcript = resp.json().get("content", "")
-            if transcript:
-                return build_index_from_text(transcript)
+        if resp.status_code == 200 and resp.json().get("content"):
+            return build_index_from_text(resp.json()["content"])
 
-    # 2. Fallback to youtube-transcript-api for English or Hindi captions
+    # 2. Try TranscriptAPI (100 free credits)
+    transcript_api_key = os.getenv("TRANSCRIPT_API_KEY")
+    if transcript_api_key:
+        resp = requests.get(
+            "https://transcriptapi.com/api/v2/youtube/transcript",
+            params={"video_url": video_url, "format": "text"},
+            headers={"Authorization": f"Bearer {transcript_api_key}"},
+            timeout=30,
+        )
+        if resp.status_code == 200 and resp.json().get("transcript"):
+            return build_index_from_text(resp.json()["transcript"])
+
+    # 3. Fallback to direct fetch (works locally)
     try:
         ytt_api = YouTubeTranscriptApi()
         fetched = ytt_api.fetch(video_id, languages=["en", "hi"])
-        transcript_list = fetched.to_raw_data()
-        transcript = " ".join(chunk["text"] for chunk in transcript_list)
+        transcript = " ".join(chunk["text"] for chunk in fetched.to_raw_data())
         return build_index_from_text(transcript)
     except (TranscriptsDisabled, NoTranscriptFound):
-        raise ValueError("No English or Hindi captions found for this video. Try pasting the transcript manually.")
+        raise ValueError("No English or Hindi captions found. Use the Paste Transcript tab.")
