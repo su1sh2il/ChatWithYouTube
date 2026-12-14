@@ -14,19 +14,12 @@ try:
 except Exception:
     pass
 
-st.set_page_config(page_title="Multimodal Chat with YouTube", page_icon="🎥")
-st.title("🎥 Multimodal Chat with YouTube")
+st.set_page_config(page_title="Chat with YouTube", page_icon="🎥")
+st.title("🎥 Chat with YouTube Video")
 
 with st.sidebar:
-    st.header("Settings & Visual Input")
-    language = st.selectbox("Response Language", ["English", "Hindi", "Spanish", "French", "German"])
-    uploaded_image = st.file_uploader(
-        "Upload a Video Screenshot / Slide (Optional)",
-        type=["png", "jpg", "jpeg", "webp"],
-        help="Pause the YouTube video on a slide, diagram, or code snippet, take a screenshot, and upload it here to ask questions about it!",
-    )
-    if uploaded_image:
-        st.image(uploaded_image, caption="Attached frame/image", use_container_width=True)
+    st.header("Settings")
+    language = st.selectbox("Response Language", ["English", "Hindi"])
 
 tab_url, tab_paste = st.tabs(["🔗 From YouTube URL", "📋 Paste Transcript"])
 
@@ -37,12 +30,12 @@ with tab_url:
     )
     if st.button("Index Video"):
         if video_url:
-            with st.spinner("Fetching transcript & building multilingual FAISS index..."):
+            with st.spinner("Fetching transcript & building FAISS index..."):
                 try:
-                    st.session_state.rag_bundle = chain_module.create_rag_chain(video_url)
+                    st.session_state.main_chain = chain_module.create_rag_chain(video_url, language=language)
                     st.session_state.video_url = video_url if video_url.startswith("http") else f"https://www.youtube.com/watch?v={video_url}"
                     st.session_state.chat_history = []
-                    st.success("Ready! Ask text or image+text questions below.")
+                    st.success("Ready! Ask any question about the video below.")
                 except Exception as e:
                     st.warning(f"Could not fetch URL automatically ({e}). Switch to the **📋 Paste Transcript** tab to paste it directly.")
 
@@ -52,9 +45,9 @@ with tab_paste:
         if pasted_transcript.strip():
             with st.spinner("Building FAISS index..."):
                 try:
-                    st.session_state.rag_bundle = chain_module.create_rag_chain_from_text(pasted_transcript)
+                    st.session_state.main_chain = chain_module.create_rag_chain_from_text(pasted_transcript, language=language)
                     st.session_state.chat_history = []
-                    st.success("Ready! Ask text or image+text questions below.")
+                    st.success("Ready! Ask any question about the transcript below.")
                 except Exception as e:
                     st.error(f"Error: {e}")
 
@@ -66,26 +59,16 @@ if "chat_history" in st.session_state:
         with st.chat_message(role):
             st.markdown(text)
 
-if user_question := st.chat_input("Ask about the video or uploaded screenshot..."):
-    if "rag_bundle" not in st.session_state:
+if user_question := st.chat_input("Ask a question about the video..."):
+    if "main_chain" not in st.session_state:
         st.warning("Please index a YouTube video or paste a transcript first.")
     else:
         st.session_state.chat_history.append(("user", user_question))
         with st.chat_message("user"):
             st.markdown(user_question)
-            if uploaded_image:
-                st.caption(f"📎 Attached image: {uploaded_image.name}")
 
         with st.chat_message("assistant"):
-            with st.spinner("Analyzing transcript & visuals..."):
-                img_bytes = uploaded_image.getvalue() if uploaded_image else None
-                mime = uploaded_image.type if uploaded_image else "image/jpeg"
-                answer = chain_module.ask_question(
-                    st.session_state.rag_bundle,
-                    user_question,
-                    image_bytes=img_bytes,
-                    mime_type=mime,
-                    language=language,
-                )
+            with st.spinner("Generating answer..."):
+                answer = st.session_state.main_chain.invoke(user_question)
                 st.markdown(answer)
         st.session_state.chat_history.append(("assistant", answer))

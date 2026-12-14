@@ -10,7 +10,7 @@ from langchain_community.vectorstores import FAISS
 
 @lru_cache(maxsize=1)
 def get_embeddings() -> HuggingFaceEmbeddings:
-    """Loads a multilingual embedding model so transcripts in any language work."""
+    """Loads a multilingual embedding model supporting both English and Hindi transcripts."""
     return HuggingFaceEmbeddings(model_name="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
 
 
@@ -48,12 +48,12 @@ def build_index(video_input: str) -> FAISS:
             if transcript:
                 return build_index_from_text(transcript)
 
-    # 2. Fallback to youtube-transcript-api with multilingual priority
+    # 2. Fallback to youtube-transcript-api for English or Hindi captions
     try:
         ytt_api = YouTubeTranscriptApi()
-        fetched = ytt_api.fetch(video_id, languages=["en", "hi", "es", "fr", "de"])
+        fetched = ytt_api.fetch(video_id, languages=["en", "hi"])
         transcript_list = fetched.to_raw_data()
         transcript = " ".join(chunk["text"] for chunk in transcript_list)
         return build_index_from_text(transcript)
     except (TranscriptsDisabled, NoTranscriptFound):
-        raise ValueError("No captions found for this video. Try pasting the transcript manually.")
+        raise ValueError("No English or Hindi captions found for this video. Try pasting the transcript manually.")
