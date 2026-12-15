@@ -21,7 +21,7 @@
 
 ## 🚀 Live Application
 
-**Live Demo:** [Add your Streamlit deployment URL here]
+**Live Demo:** (https://chatwithyoutube-sjqbqmbdvykm44xuwfjjoz.streamlit.app/)
 
 **GitHub Repository:** [ChatWithYouTube](https://github.com/su1sh2il/ChatWithYouTube)
 
