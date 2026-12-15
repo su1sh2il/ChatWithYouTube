@@ -1,41 +1,135 @@
-Project Folder Structure:
+================================================================================
+CHAT WITH YOUTUBE - COMPLETE PROJECT ARCHITECTURE & WORKFLOW GUIDE
+================================================================================
+
+1. PROJECT OVERVIEW
+--------------------------------------------------------------------------------
+ChatWithYouTube is a modular, bilingual (English & Hindi) Retrieval-Augmented
+Generation (RAG) web application built with LangChain, Groq, and Streamlit.
+Users can paste any YouTube video URL (or raw transcript) and ask questions
+answered strictly from the video's content.
+
+Key Highlights:
+- 100% Free Stack: Uses Groq's free API tier (`Enter your API key`) and
+  lightweight TF-IDF retrieval (`scikit-learn`).
+- Low Memory Footprint (<150 MB RAM): Avoids heavy PyTorch/transformer embedding
+  models so it runs smoothly on free 1 GB cloud servers without memory crashes.
+- Bilingual Support: Fetches English (`en`) or Hindi (`hi`) transcripts and
+  answers strictly in the user's chosen language.
+
+
+2. FOLDER STRUCTURE
+--------------------------------------------------------------------------------
 ChatWithYouTube/
-├── .env                  # Stores your secret GROQ_API_KEY locally (never pushed to GitHub)
-├── .gitignore            # Blocks .env, virtual environments, and secrets from Git
-├── requirements.txt      # Lists all lightweight Python libraries needed
-├── 1_indexing.py         # Step 1: Extracts video ID, fetches transcript, splits text & builds TF-IDF index
-├── 2_retrieval.py        # Step 2: Configures the top-4 similarity retriever
-├── 3_augmentation.py     # Step 3: Formats context & enforces English/Hindi prompt rules
-├── 4_generation.py       # Step 4: Initializes the free Groq LLM (openai/gpt-oss-120b)
-├── 5_chain.py            # Step 5: Connects Steps 1–4 using LangChain LCEL
-└── 6_app.py              # Step 6: Streamlit web UI (language selector, video player & chat)
+├── .env                  # Local secret storage for GROQ_API_KEY (excluded from Git)
+├── .gitignore            # Blocks .env, virtual envs, and secrets from GitHub
+├── requirements.txt      # Lightweight Python dependencies
+├── PROJECT_FLOW.txt      # This complete architecture & onboarding guide
+├── 1_indexing.py         # Step 1: Video ID parsing, transcript fetching & TF-IDF index
+├── 2_retrieval.py        # Step 2: Top-4 similarity retriever configuration
+├── 3_augmentation.py     # Step 3: Context formatting & bilingual grounding prompt
+├── 4_generation.py       # Step 4: Groq LLM initialization (`openai/gpt-oss-120b`)
+├── 5_chain.py            # Step 5: LangChain LCEL pipeline connecting Steps 1–4
+└── 6_app.py              # Step 6: Streamlit web UI, video player & chat history
 
 
-Visual Data Flow (How the Application Works)
-User (Browser / Mobile)
-  │
-  ├─► 1. Selects Response Language: "English" or "Hindi"
-  └─► 2. Pastes YouTube Video URL or 11-char Video ID & clicks "Index Video"
-        │
-        ▼
-[1_indexing.py]     ──► Extracts 11-character Video ID via Regex
-                    ──► Fetches English or Hindi captions via YouTubeTranscriptApi
-                    ──► Splits transcript into 1,000-char chunks (200-char overlap)
-                    ──► Builds lightweight TF-IDF Retriever (<150 MB RAM, zero PyTorch crashes)
-        │
-        ▼
-[2_retrieval.py]    ──► Searches indexed chunks & selects the top 4 (`k=4`) most relevant passages
-        │
-        ▼
-[3_augmentation.py] ──► Combines the 4 chunks into {context}
-                    ──► Injects {context}, {question}, and {language} into PromptTemplate
-        │
-        ▼
-[4_generation.py]   ──► Sends formatted prompt to Groq LLM (`openai/gpt-oss-120b`, temp=0.2)
-        │
-        ▼
-[5_chain.py]        ──► Executes LangChain LCEL Pipeline:
-                        `parallel_chain | prompt | llm | StrOutputParser()`
-        │
-        ▼
-[6_app.py]          ──► Displays embedded YouTube player & renders answer in chat history
+3. END-TO-END DATA FLOW
+--------------------------------------------------------------------------------
+[User in Browser: 6_app.py]
+   │
+   ├──► Selects Answer Language: "English" or "Hindi"
+   └──► Enters YouTube URL / Video ID (or pastes transcript) ──► Clicks "Index"
+          │
+          ▼
+[Step 1: Indexing - 1_indexing.py]
+   ├──► Extracts 11-character Video ID via Regex
+   ├──► Fetches English/Hindi captions via YouTubeTranscriptApi (or reads pasted text)
+   ├──► Splits full transcript into 1,000-char chunks (200-char overlap)
+   └──► Builds in-memory TF-IDF Retriever (<150 MB RAM)
+          │
+          ▼
+[Step 2: Retrieval - 2_retrieval.py]
+   └──► Searches indexed chunks & returns top 4 (`k=4`) relevant passages
+          │
+          ▼
+[Step 3: Augmentation - 3_augmentation.py]
+   ├──► Joins top 4 chunks into `{context}`
+   └──► Injects `{context}`, `{question}`, and `{language}` into PromptTemplate
+          │
+          ▼
+[Step 4: Generation - 4_generation.py]
+   └──► Sends formatted prompt to Groq LLM (`openai/gpt-oss-120b`, temperature=0.2)
+          │
+          ▼
+[Step 5: Chain Execution - 5_chain.py]
+   └──► Runs LCEL Pipeline:
+        RunnableParallel(context, question, language) | prompt | llm | StrOutputParser()
+          │
+          ▼
+[Output in Browser - 6_app.py]
+   └──► Displays embedded YouTube player & renders grounded answer in chat history
+
+
+4. MODULE-BY-MODULE BREAKDOWN
+--------------------------------------------------------------------------------
+- 1_indexing.py (Ingestion & Indexing):
+  Parses standard YouTube links (youtube.com/watch?v=..., youtu.be/...) or raw
+  11-char IDs, fetches English/Hindi captions via YouTubeTranscriptApi, splits
+  text via RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200),
+  and builds a TFIDFRetriever(k=4).
+
+- 2_retrieval.py (Retrieval):
+  Exposes get_retriever() to return the configured top-4 similarity retriever for
+  runtime user queries.
+
+- 3_augmentation.py (Augmentation):
+  Joins retrieved chunks via format_docs() and builds a PromptTemplate enforcing
+  two strict rules: answer ONLY from the transcript context, and respond strictly
+  in the selected {language} (English or Hindi).
+
+- 4_generation.py (Generation):
+  Initializes ChatGroq(model="openai/gpt-oss-120b", temperature=0.2) for fast,
+  low-hallucination inference.
+
+- 5_chain.py (Pipeline Orchestration):
+  Uses importlib.import_module() to import numbered files 1–4 and wires them into
+  a LangChain Expression Language (LCEL) runnable chain.
+
+- 6_app.py (Frontend Web Interface):
+  Loads GROQ_API_KEY from .env (local) or st.secrets (cloud), provides the
+  sidebar language selector, URL/transcript inputs, embedded st.video player,
+  and persistent st.session_state chat interface.
+
+
+5. QUICKSTART: RUN LOCALLY IN VS CODE
+--------------------------------------------------------------------------------
+Step 1: Clone repository & open folder in VS Code
+        git clone <your-repo-url>
+        cd ChatWithYouTube
+
+Step 2: Create & activate a virtual environment
+        python -m venv venv
+        Windows:   venv\Scripts\activate
+        Mac/Linux: source venv/bin/activate
+
+Step 3: Install lightweight dependencies
+        pip install -r requirements.txt
+
+Step 4: Create a .env file in the root folder and add your Groq API key
+        GROQ_API_KEY=gsk_your_actual_groq_api_key_here
+
+Step 5: Launch the Streamlit app
+        streamlit run 6_app.py
+        (Opens in your browser at http://localhost:8501)
+
+
+6. CLOUD DEPLOYMENT (STREAMLIT COMMUNITY CLOUD)
+--------------------------------------------------------------------------------
+1. Push all 6 .py files, requirements.txt, and .gitignore to GitHub (main branch).
+   Never commit your .env file.
+2. Go to https://share.streamlit.io, sign in with GitHub, and click "Create app".
+3. Select your repository, branch ("main"), and set Main file path to: 6_app.py
+4. Open "Advanced settings" -> "Secrets" and add:
+   GROQ_API_KEY = "gsk_your_actual_groq_api_key_here"
+5. Click "Deploy" to get a permanent public URL accessible on any phone or PC.
+================================================================================
