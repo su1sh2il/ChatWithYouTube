@@ -350,6 +350,17 @@ This project demonstrates practical implementation of:
 
 ---
 
+## 📸 Application Screenshots
+
+### 1. YouTube Video Input
+![Video Input](c:\Users\Sushil Kumar\OneDrive\Pictures\Screenshots\स्क्रीनशॉट 2026-12-15 152559.png)
+
+### 2. Language Selection
+![Language Selector](c:\Users\Sushil Kumar\OneDrive\Pictures\Screenshots\स्क्रीनशॉट 2026-12-15 153001.png)
+
+### 3. AI Chat Responses
+![Chat Response](c:\Users\Sushil Kumar\OneDrive\Pictures\Screenshots\स्क्रीनशॉट 2026-12-15 153710.png)
+
 ## 🔐 Security
 
 - API keys are stored in environment variables.
@@ -378,7 +389,7 @@ Indian Institute of Technology (IIT) Kharagpur
 ### Connect With Me
 
 - GitHub: [su1sh2il](https://github.com/su1sh2il)
-- Portfolio: [Personal Portfolio](https://patelsushil.github.io/)
+- LinkedIn: [Sushil Kumar](https://www.linkedin.com/in/sushil-kumar-66765b421/)
 
 ---
 
