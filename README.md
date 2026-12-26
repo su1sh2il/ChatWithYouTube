@@ -20,7 +20,7 @@
 ## 🚀 Live Application
 
 <p align="center">
-  <a href="https://chatwithyoutube-sjqbqmbdvykm44xuwfjjoz.streamlit.app/">
+  <a href="[https://chatwithyoutube-sjqbqmbdvykm44xuwfjjoz.streamlit.app/](https://chatwithyoutube-lagiwbji5yvn8b7ngk5f9u.streamlit.app/)">
     <img src="https://img.shields.io/badge/🚀_Live_Demo-Open_ChatWithYouTube-brightgreen?style=for-the-badge" />
   </a>
 </p>
@@ -413,16 +413,6 @@ This project demonstrates practical implementation of the following concepts:
 - LLM-generated responses may occasionally contain inaccurate information.
 - Free-tier API services may impose rate limits or usage restrictions.
 - Streamlit Community Cloud applications may experience inactivity-related sleep or startup delays.
-
----
-
-<p align="center">
-  <img src="assets/screenshots/screenshot-1.png" width="85%" alt="ChatWithYouTube application interface" />
-  <br><br>
-  <img src="assets/screenshots/screenshot-2.png" width="85%" alt="ChatWithYouTube question answering interface" />
-  <br><br>
-  <img src="assets/screenshots/screenshot-3.png" width="85%" alt="ChatWithYouTube generated response" />
-</p>
 
 ---
 
