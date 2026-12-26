@@ -15,7 +15,6 @@
   <img src="https://img.shields.io/badge/Embeddings-Hugging%20Face-yellow" />
 </p>
 
----
 
 ## 🚀 Live Application
 
