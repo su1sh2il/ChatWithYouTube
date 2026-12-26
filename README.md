@@ -20,11 +20,10 @@
 ## 🚀 Live Application
 
 <p align="center">
-  <a href="[https://chatwithyoutube-sjqbqmbdvykm44xuwfjjoz.streamlit.app/](https://chatwithyoutube-lagiwbji5yvn8b7ngk5f9u.streamlit.app/)">
+  <a href="https://chatwithyoutube-lagiwbji5yvn8b7ngk5f9u.streamlit.app/">
     <img src="https://img.shields.io/badge/🚀_Live_Demo-Open_ChatWithYouTube-brightgreen?style=for-the-badge" />
   </a>
 </p>
-
 ---
 
 ## 📌 Project Overview
