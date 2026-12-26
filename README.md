@@ -416,18 +416,6 @@ This project demonstrates practical implementation of the following concepts:
 
 ---
 
-## 📸 Application Screenshots
-
-Add your application screenshots to an `assets/screenshots/` folder in the repository and reference them below.
-
-```text
-assets/
-└── screenshots/
-    ├── screenshot-1.png
-    ├── screenshot-2.png
-    └── screenshot-3.png
-```
-
 <p align="center">
   <img src="assets/screenshots/screenshot-1.png" width="85%" alt="ChatWithYouTube application interface" />
   <br><br>
